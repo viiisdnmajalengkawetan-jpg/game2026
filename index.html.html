@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Gerobak Sodor - Login & VS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #1a0e07; --bg-mid: #2a1810;
+    --warm-1: #ff8c42; --warm-2: #ffb627; --warm-3: #ff5e3a;
+    --gold: #ffd700; --green: #5cb85c; --red: #c41e3a;
+    --cream: #fff8e7; --muted: rgba(255, 248, 231, 0.6);
+    --border: rgba(255, 140, 66, 0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { overscroll-behavior: none; touch-action: none; overflow: hidden; height: 100%; }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: radial-gradient(ellipse at top, var(--bg-mid) 0%, var(--bg-deep) 60%);
+    color: var(--cream); display: flex; align-items: center; justify-content: center;
+    padding: 8px; position: relative;
+  }
+  .game-shell { position: relative; z-index: 1; width: 100%; max-width: 440px; display: flex; flex-direction: column; height: 98dvh; max-height: 900px; }
+  
+  .brand-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding: 0 4px; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 34px; height: 34px; background: linear-gradient(135deg, var(--warm-1), var(--warm-3)); border-radius: 10px; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(255, 94, 58, 0.4); }
+  .brand-text h1 { font-family: 'Bagel Fat One', cursive; font-size: 19px; color: var(--warm-2); letter-spacing: 0.5px; line-height: 1; }
+  .brand-text p { font-size: 9px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+  
+  .user-bar { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .user-photo { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); }
+  .btn-logout { background: rgba(196, 30, 58, 0.2); border: 1px solid var(--red); color: var(--red); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+  .hud { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; margin-bottom: 8px; flex-shrink: 0; }
+  .hud-item { background: linear-gradient(180deg, rgba(0,0,0,0.3), rgba(0,0,0,0.15)); border: 1px solid rgba(255, 215, 0, 0.1); border-radius: 12px; padding: 6px 8px; text-align: center; overflow: hidden; }
+  .hud-label { font-size: 8px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 1px; font-weight: 700; }
+  .hud-value { font-family: 'Bagel Fat One', cursive; font-size: 20px; line-height: 1; }
+  .hud-value.score { color: var(--warm-2); }
+  .hud-value.lives { color: var(--warm-3); font-size: 16px; }
+  .hud-value.level { color: var(--green); }
+  .hud-sub { font-size: 9px; color: var(--muted); font-weight: 500; margin-top: 2px; white-space: nowrap; }
+  .progress-bar { height: 3px; width: 100%; background: rgba(0,0,0,0.4); border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--warm-1)); transition: width 0.3s ease; box-shadow: 0 0 8px var(--gold); }
+
+  .opp-hud { display: none; align-items: center; justify-content: space-between; background: rgba(196, 30, 58, 0.15); border: 1px solid var(--red); border-radius: 12px; padding: 6px 12px; margin-bottom: 8px; font-size: 12px; flex-shrink: 0; }
+  .opp-hud.show { display: flex; }
+  .opp-name { font-weight: 700; color: var(--red); display: flex; align-items: center; gap: 6px; }
+  .opp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .opp-stats { display: flex; gap: 12px; font-family: 'Bagel Fat One'; font-size: 14px; }
+  .opp-stats span { color: var(--warm-2); margin-left: 4px; }
+
+  .canvas-wrap { position: relative; border-radius: 16px; overflow: hidden; background: #2a1810; flex: 1; min-height: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255,255,255,0.05) inset; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(26, 14, 7, 0.95), rgba(26, 14, 7, 0.98)); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; z-index: 10; transition: opacity 0.4s, visibility 0.4s; }
+  .overlay.hidden { opacity: 0; visibility: hidden; }
+  .overlay-icon { width: 72px; height: 72px; margin-bottom: 14px; display: grid; place-items: center; background: linear-gradient(135deg, var(--warm-1), var(--warm-3)); border-radius: 24px; box-shadow: 0 12px 32px rgba(255, 94, 58, 0.4); animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+  .overlay h2 { font-family: 'Bagel Fat One', cursive; font-size: 30px; line-height: 1; margin-bottom: 8px; color: var(--warm-2); }
+  .overlay p { color: var(--muted); font-size: 13px; line-height: 1.5; margin-bottom: 18px; max-width: 300px; }
+
+  .btn-play { background: linear-gradient(135deg, var(--warm-1), var(--warm-3)); color: white; border: none; padding: 13px 32px; border-radius: 999px; font-family: 'Outfit'; font-weight: 900; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; box-shadow: 0 8px 24px rgba(255, 94, 58, 0.4); transition: transform 0.15s; position: relative; overflow: hidden; margin-bottom: 10px; width: 100%; max-width: 280px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .btn-play:active { transform: scale(0.96); }
+  .btn-play.secondary { background: rgba(255, 140, 66, 0.15); border: 1px solid var(--border); box-shadow: none; color: var(--warm-2); }
+  .btn-play.google { background: #fff; color: #333; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .btn-copy { background: rgba(0,0,0,0.4); border: 1px dashed var(--border); border-radius: 8px; padding: 10px; font-size: 11px; color: var(--cream); width: 100%; max-width: 280px; cursor: pointer; margin-bottom: 10px; word-break: break-all; }
+  .back-btn { position: absolute; top: 16px; left: 16px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; color: var(--cream); cursor: pointer; font-size: 12px; z-index: 11; }
+  input[type="text"] { width: 100%; max-width: 280px; padding: 12px; border-radius: 8px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); color: var(--cream); font-family: Outfit; font-size: 12px; margin-bottom: 10px; }
+  
+  .controls { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
+  .control-btn { background: linear-gradient(180deg, rgba(255, 140, 66, 0.18), rgba(255, 140, 66, 0.05)); border: 1px solid var(--border); border-radius: 16px; padding: 18px 12px; color: var(--warm-2); font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 0.1s; user-select: none; touch-action: manipulation; font-size: 15px; text-transform: uppercase; }
+  .control-btn:active { transform: scale(0.96); background: linear-gradient(180deg, rgba(255, 140, 66, 0.35), rgba(255, 140, 66, 0.15)); box-shadow: 0 0 24px rgba(255, 140, 66, 0.4); }
+</style>
+</head>
+<body>
+
+<div class="game-shell">
+  <div class="brand-bar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M2 18h2M8 18h8M20 18h2M6 18V8a4 4 0 014-4h6l4 6h-6v8"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>GEROBAK SODOR</h1>
+        <div class="user-bar" id="userBar" style="display:none;">
+          <img id="userPhoto" class="user-photo" src="">
+          <span id="userName">Pemain</span>
+          <button class="btn-logout" id="btnLogout">Keluar</button>
+        </div>
+        <p id="defaultSub" style="display:block;">Online VS & Petualangan</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="opp-hud" id="oppHud">
+    <div class="opp-name"><span class="opp-dot"></span> Lawan</div>
+    <div class="opp-stats">Nyawa: <span id="oppLives">3</span> | Koin: <span id="oppScore">0</span></div>
+  </div>
+
+  <div class="hud">
+    <div class="hud-item">
+      <div class="hud-label">Koin</div>
+      <div class="hud-value score" id="scoreEl">0</div>
+      <div class="progress-bar" id="progBar" style="display:none;"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="hud-sub" id="targetEl">Poin</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Nyawa</div>
+      <div class="hud-value lives" id="livesEl">♥♥♥</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Level</div>
+      <div class="hud-value level" id="levelEl">1</div>
+    </div>
+  </div>
+  
+  <div class="canvas-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- Login Screen -->
+    <div class="overlay" id="loginScreen">
+      <div class="overlay-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <h2>Selamat Datang</h2>
+      <p>Masuk dengan akun Google untuk menyimpan progres dan bermain VS Online bersama teman!</p>
+      <button class="btn-play google" id="btnLogin">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4C12.955 4 4 12.955 4 24s8.955 20 20 20s20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4C16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
+        Masuk dengan Google
+      </button>
+    </div>
+
+    <!-- Main Menu -->
+    <div class="overlay hidden" id="menuScreen">
+      <div class="overlay-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h12l4 6-10 13L2 9l4-6z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>
+        </svg>
+      </div>
+      <h2>Gerobak Sodor</h2>
+      <p>Pilih mode petualangan offline, atau buat room dan bertanding online dengan teman!</p>
+      <button class="btn-play" id="btnAdv">Mode Petualangan</button>
+      <button class="btn-play secondary" id="btnHost">Buat Room VS (Online)</button>
+      <button class="btn-play secondary" id="btnJoin">Masuk Room VS (Online)</button>
+    </div>
+
+    <!-- Host Waiting Room -->
+    <div class="overlay hidden" id="hostScreen">
+      <button class="back-btn" id="hostBack">← Kembali</button>
+      <div class="overlay-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+        </svg>
+      </div>
+      <h2>Menunggu Teman...</h2>
+      <p>Kirim kode ini ke temanmu via chat:</p>
+      <div class="btn-copy" id="copyCode">Memuat Kode...</div>
+      <button class="btn-play" id="btnStart" disabled style="opacity:0.5; cursor:not-allowed">Tunggu Lawan...</button>
+    </div>
+
+    <!-- Join Input Room -->
+    <div class="overlay hidden" id="joinScreen">
+      <button class="back-btn" id="joinBack">← Kembali</button>
+      <div class="overlay-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <h2>Masuk Room</h2>
+      <p>Minta kode dari temanmu dan masukkan di sini:</p>
+      <input type="text" id="joinCodeInput" placeholder="Masukkan Kode Room...">
+      <button class="btn-play" id="btnConnect">Hubungkan</button>
+    </div>
+
+    <!-- Game Over / Win -->
+    <div class="overlay hidden" id="overScreen">
+      <div class="overlay-icon" id="overIcon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </div>
+      <h2 id="overTitle">Kalah!</h2>
+      <p id="overSub">Gerobakmu rusak duluan. Lawanmu lebih jago!</p>
+      <button class="btn-play" id="btnMenu">Kembali ke Menu</button>
+    </div>
+  </div>
+  
+  <div class="controls">
+    <button class="control-btn" id="leftBtn">KIRI</button>
+    <button class="control-btn" id="rightBtn">KANAN</button>
+  </div>
+</div>
+
+<!-- Firebase Initialization (Auth + DB) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAXhGgdGJ5bPbqxM9Wr-I_qWI7K-MBZcgU",
+  authDomain: "game-9de66.firebaseapp.com",
+  projectId: "game-9de66",
+  storageBucket: "game-9de66.firebasestorage.app",
+  messagingSenderId: "255726186478",
+  appId: "1:255726186478:web:54f196bdfd9cb1c055e8ff",
+  measurementId: "G-TH7W84RL3E"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const auth = firebase.auth();
+
+// UI Elements
+const loginScreen = document.getElementById('loginScreen');
+const menuScreen = document.getElementById('menuScreen');
+const hostScreen = document.getElementById('hostScreen');
+const joinScreen = document.getElementById('joinScreen');
+const overScreen = document.getElementById('overScreen');
+const copyCodeEl = document.getElementById('copyCode');
+const btnStart = document.getElementById('btnStart');
+const oppHud = document.getElementById('oppHud');
+
+let gameMode = 'menu';
+let roomId = null;
+let myId = null; // Akan diisi UID dari Google Auth
+
+// ==========================================
+// 1. FIREBASE AUTH (LOGIN GOOGLE)
+// ==========================================
+document.getElementById('btnLogin').onclick = () => {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(err => alert("Gagal Masuk: " + err.message));
+};
+
+document.getElementById('btnLogout').onclick = () => {
+  auth.signOut();
+};
+
+auth.onAuthStateChanged(user => {
+  if (user) {
+    // Sukses Login
+    myId = user.uid;
+    document.getElementById('userPhoto').src = user.photoURL || '';
+    document.getElementById('userName').innerText = user.displayName || 'Pemain';
+    document.getElementById('userBar').style.display = 'flex';
+    document.getElementById('defaultSub').style.display = 'none';
+    
+    loginScreen.classList.add('hidden');
+    menuScreen.classList.remove('hidden');
+  } else {
+    // Belum Login / Logout
+    myId = null;
+    document.getElementById('userBar').style.display = 'none';
+    document.getElementById('defaultSub').style.display = 'block';
+    
+    menuScreen.classList.add('hidden');
+    hostScreen.classList.add('hidden');
+    joinScreen.classList.add('hidden');
+    overScreen.classList.add('hidden');
+    loginScreen.classList.remove('hidden');
+  }
+});
+
+// ==========================================
+// 2. MULTIPLAYER & MODE MANAGEMENT
+// ==========================================
+function backToMenu() {
+  if (roomId) db.ref('rooms/' + roomId).remove();
+  roomId = null; gameMode = 'menu'; state.mode = 'menu';
+  oppHud.classList.remove('show');
+  document.getElementById('progBar').style.display = 'none';
+  menuScreen.classList.remove('hidden');
+  hostScreen.classList.add('hidden');
+  joinScreen.classList.add('hidden');
+  overScreen.classList.add('hidden');
+}
+
+document.getElementById('btnHost').onclick = () => {
+  gameMode = 'vs-host';
+  roomId = db.ref('rooms').push().key; 
+  db.ref('rooms/' + roomId).set({ host: myId, hostState: {s:0, l:3}, clientState: {joined:false, s:0, l:3}, started: false});
+  
+  menuScreen.classList.add('hidden');
+  hostScreen.classList.remove('hidden');
+  copyCodeEl.innerText = roomId;
+  copyCodeEl.onclick = () => {
+    navigator.clipboard.writeText(roomId);
+    copyCodeEl.innerText = "Kode Disalin!";
+    setTimeout(() => copyCodeEl.innerText = roomId, 1500);
+  };
+
+  db.ref('rooms/' + roomId + '/clientState').on('value', (snap) => {
+    if (snap.exists() && snap.val().joined) {
+      btnStart.disabled = false;
+      btnStart.style.opacity = '1';
+      btnStart.style.cursor = 'pointer';
+      btnStart.innerText = 'Mulai Bertanding!';
+    }
+  });
+  db.ref('rooms/' + roomId).onDisconnect().remove();
+};
+
+document.getElementById('btnJoin').onclick = () => {
+  gameMode = 'vs-join';
+  menuScreen.classList.add('hidden');
+  joinScreen.classList.remove('hidden');
+};
+
+document.getElementById('btnConnect').onclick = () => {
+  const code = document.getElementById('joinCodeInput').value.trim();
+  if (!code) return alert("Masukkan kode dulu!");
+  roomId = code;
+  
+  db.ref('rooms/' + roomId).once('value').then((snap) => {
+    if (snap.exists()) {
+      db.ref('rooms/' + roomId + '/clientState').update({ joined: true, s: 0, l: 3 });
+      
+      db.ref('rooms/' + roomId + '/started').on('value', (s) => {
+        if (s.val() === true) {
+          joinScreen.classList.add('hidden');
+          oppHud.classList.add('show');
+          startGame('vs');
+        }
+      });
+      
+      db.ref('rooms/' + roomId + '/hostState').on('value', (s) => {
+        if (s.exists()) {
+          oppState.lives = s.val().l;
+          oppState.score = s.val().s;
+          document.getElementById('oppLives').innerText = oppState.lives > 0 ? '♥'.repeat(oppState.lives) : '✗';
+          document.getElementById('oppScore').innerText = oppState.score;
+          if (oppState.lives <= 0) endGame(true);
+        }
+      });
+      db.ref('rooms/' + roomId + '/clientState').onDisconnect().update({ joined: false });
+      alert('Berhasil terhubung! Tunggu host memulai game.');
+    } else {
+      alert('Room tidak ditemukan!');
+    }
+  });
+};
+
+document.getElementById('btnStart').onclick = () => {
+  if (!btnStart.disabled) {
+    db.ref('rooms/' + roomId + '/started').set(true);
+    oppHud.classList.add('show');
+    startGame('vs');
+  }
+};
+
+// ==========================================
+// 3. GAME ENGINE (CANVAS)
+// ==========================================
+const state = {
+  mode: 'menu', score: 0, lives: 3, level: 1, maxLevel: 50,
+  speed: 1.6, baseSpeed: 1.6, speedIncrement: 0.12,
+  laneTimer: 0, laneInterval: 130, intervalDecay: 5, minInterval: 50,
+  flash: 0, shake: 0, roadOffset: 0, invuln: 0,
+  levelStartScore: 0, syncTimer: 0, currentTheme: null
+};
+const oppState = { lives: 3, score: 0 };
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 360, H = 600;
+
+function setupCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  W = Math.floor(rect.width); H = Math.floor(rect.height);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+const gerobak = { x: 150, y: 0, width: 48, height: 68, targetX: 150, laneIndex: 2 };
+let obstacles = [], coins = [], particles = [];
+const LANE_COUNT = 5; let LANE_W = W / LANE_COUNT;
+
+function recalcLanes() { LANE_W = W / LANE_COUNT; }
+function getLaneCenter(i) { return i * LANE_W + LANE_W / 2; }
+function setGerobakLane(lane) {
+  lane = Math.max(0, Math.min(LANE_COUNT - 1, lane));
+  gerobak.laneIndex = lane;
+  gerobak.targetX = getLaneCenter(lane) - gerobak.width / 2;
+}
+
+const themes = [
+  { sky: '#3a1f10', road: '#2a1e14', light: '#3a2a1c' },
+  { sky: '#1a1030', road: '#1a1428', light: '#2a2438' },
+  { sky: '#0a2030', road: '#1a2a30', light: '#2a3a40' }
+];
+function getTheme(level) { return themes[(level - 1) % themes.length]; }
+function getLevelTarget(level) { return level * 100; }
+
+const COIN_TYPES = {
+  1: { c1: '#e0e0e0', c2: '#a0a0a0', c3: '#606060', edge: '#404040', glow: 'rgba(200, 200, 200, 0.4)' },
+  2: { c1: '#c0c0c0', c2: '#808080', c3: '#505050', edge: '#303030', glow: 'rgba(180, 180, 180, 0.4)' },
+  3: { c1: '#fff5a0', c2: '#ffd700', c3: '#b8860b', edge: '#8a6a0a', glow: 'rgba(255, 215, 0, 0.4)' },
+  4: { c1: '#a0f0ff', c2: '#00ced1', c3: '#008080', edge: '#005050', glow: 'rgba(0, 206, 209, 0.5)' },
+  5: { c1: '#f5a0ff', c2: '#da70d6', c3: '#8a2be2', edge: '#5a1e9a', glow: 'rgba(218, 112, 214, 0.6)' }
+};
+function getRandomCoinValue() {
+  const r = Math.random();
+  if (r < 0.50) return 1; if (r < 0.75) return 2; if (r < 0.90) return 3; if (r < 0.98) return 4; return 5;
+}
+
+function moveLeft() { if(state.mode==='playing') setGerobakLane(gerobak.laneIndex - 1); }
+function moveRight() { if(state.mode==='playing') setGerobakLane(gerobak.laneIndex + 1); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft();
+  if (e.key === 'ArrowRight' || e.key === 'd') moveRight();
+});
+document.getElementById('leftBtn').addEventListener('touchstart', e => { e.preventDefault(); moveLeft(); }, {passive:false});
+document.getElementById('leftBtn').addEventListener('mousedown', moveLeft);
+document.getElementById('rightBtn').addEventListener('touchstart', e => { e.preventDefault(); moveRight(); }, {passive:false});
+document.getElementById('rightBtn').addEventListener('mousedown', moveRight);
+
+document.getElementById('btnAdv').onclick = () => { gameMode = 'adventure'; document.getElementById('progBar').style.display = 'block'; startGame('adventure'); };
+document.getElementById('hostBack').onclick = backToMenu;
+document.getElementById('joinBack').onclick = backToMenu;
+document.getElementById('btnMenu').onclick = backToMenu;
+
+function startGame(mode) {
+  state.mode = 'playing'; state.score = 0; state.lives = 3; state.level = 1;
+  state.speed = state.baseSpeed; state.laneTimer = 0; state.laneInterval = 130;
+  state.flash = 0; state.shake = 0; state.invuln = 0; state.levelStartScore = 0;
+  state.currentTheme = getTheme(1);
+  
+  setGerobakLane(2); gerobak.x = gerobak.targetX;
+  obstacles = []; coins = []; particles = [];
+  menuScreen.classList.add('hidden'); hostScreen.classList.add('hidden');
+  joinScreen.classList.add('hidden'); overScreen.classList.add('hidden');
+  updateHUD();
+}
+
+function levelUp() {
+  state.level++;
+  if (state.level > state.maxLevel) { endGame(true, 'petualangan'); return; }
+  state.levelStartScore = state.score;
+  state.speed = state.baseSpeed + (state.level - 1) * state.speedIncrement;
+  state.laneInterval = Math.max(state.minInterval, 130 - (state.level - 1) * state.intervalDecay);
+  state.currentTheme = getTheme(state.level);
+  updateHUD();
+}
+
+function endGame(win, m = 'vs') {
+  if (state.mode === 'gameover') return;
+  state.mode = 'gameover';
+  document.getElementById('overTitle').innerText = win ? "MENANG!" : "KALAH!";
+  if (m === 'petualangan') {
+    document.getElementById('overSub').innerText = `Kamu mengumpulkan ${state.score} koin di ${state.level-1} pasar!`;
+  } else {
+    document.getElementById('overSub').innerText = win ? "Lawanmu kehabisan nyawa duluan. Hebat!" : "Gerobakmu rusak duluan. Coba lagi!";
+  }
+  document.getElementById('overIcon').style.background = win ? 'linear-gradient(135deg, #5cb85c, #4a9a4a)' : 'linear-gradient(135deg, #8a2c1f, #5c1e15)';
+  overScreen.classList.remove('hidden');
+  
+  if (gameMode === 'vs-host' || gameMode === 'vs-join') {
+    if (roomId) {
+      const refStr = (gameMode === 'vs-host') ? 'hostState' : 'clientState';
+      db.ref('rooms/' + roomId + '/' + refStr).update({ l: 0, s: state.score });
+    }
+  }
+}
+
+const OBSTACLE_KINDS = ['pedagang1', 'pedagang2', 'pengunjung', 'penjualMie', 'tukangSayur'];
+function spawnWave() {
+  const count = 1 + Math.floor(Math.random() * 2);
+  const usedLanes = new Set();
+  for (let i = 0; i < count; i++) {
+    let lane; do { lane = Math.floor(Math.random() * LANE_COUNT); } while (usedLanes.has(lane));
+    usedLanes.add(lane);
+    obstacles.push({
+      lane: lane, x: getLaneCenter(lane), y: -80,
+      kind: OBSTACLE_KINDS[Math.floor(Math.random() * OBSTACLE_KINDS.length)],
+      bounce: Math.random() * Math.PI * 2, speed: state.speed * (0.92 + Math.random() * 0.15)
+    });
+  }
+  const freeLanes = [];
+  for (let i = 0; i < LANE_COUNT; i++) if (!usedLanes.has(i)) freeLanes.push(i);
+  if (freeLanes.length > 0 && Math.random() < 0.8) {
+    const lane = freeLanes[Math.floor(Math.random() * freeLanes.length)];
+    coins.push({ lane: lane, x: getLaneCenter(lane), y: -30, rotation: 0, value: getRandomCoinValue() });
+  }
+}
+
+function update() {
+  if (state.mode !== 'playing') return;
+  state.roadOffset += state.speed;
+  if (state.invuln > 0) state.invuln--;
+  if (state.shake > 0) state.shake -= 0.5;
+  gerobak.x += (gerobak.targetX - gerobak.x) * 0.25;
+
+  state.laneTimer++;
+  if (state.laneTimer >= state.laneInterval) { state.laneTimer = 0; spawnWave(); }
+
+  obstacles.forEach(o => { o.y += o.speed; o.bounce += 0.15; });
+  obstacles = obstacles.filter(o => o.y < H + 80);
+  coins.forEach(c => { c.y += state.speed; c.rotation += 0.15; });
+  coins = coins.filter(c => c.y < H + 30);
+
+  if (state.invuln <= 0) {
+    const gx = gerobak.x + 8, gy = gerobak.y + 20, gw = gerobak.width - 16, gh = gerobak.height - 30;
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      if (o.y + 35 < gy || o.y - 5 > gy + gh) continue;
+      if (Math.abs(o.x - (gx + gw/2)) < gw/2 + 8) {
+        state.lives--; state.flash = 1; state.shake = 8; state.invuln = 90;
+        obstacles.splice(i, 1); updateHUD();
+        if (state.lives <= 0) endGame(false, gameMode);
+        break;
+      }
+    }
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
+      if (c.y + 10 < gy || c.y - 10 > gy + gh) continue;
+      if (Math.abs(c.x - (gx + gw/2)) < gw/2 + 12) {
+        state.score += c.value; coins.splice(i, 1); updateHUD();
+        if (gameMode === 'adventure') checkLevelUp();
+      }
+    }
+  }
+
+  if (gameMode === 'vs-host' || gameMode === 'vs-join') {
+    state.syncTimer++;
+    if (state.syncTimer >= 6) {
+      state.syncTimer = 0;
+      const refStr = (gameMode === 'vs-host') ? 'hostState' : 'clientState';
+      if (roomId) db.ref('rooms/' + roomId + '/' + refStr).set({ s: state.score, l: state.lives });
+    }
+  }
+}
+
+function checkLevelUp() {
+  const target = getLevelTarget(state.level);
+  if (state.score - state.levelStartScore >= target) levelUp();
+}
+
+function updateHUD() {
+  document.getElementById('scoreEl').textContent = state.score;
+  document.getElementById('livesEl').textContent = state.lives > 0 ? '♥'.repeat(state.lives) : '✗';
+  document.getElementById('levelEl').textContent = state.level;
+  if (gameMode === 'adventure') {
+    const target = getLevelTarget(state.level);
+    const collected = state.score - state.levelStartScore;
+    document.getElementById('progressFill').style.width = Math.min(100, (collected/target)*100) + '%';
+    document.getElementById('targetEl').textContent = `Lvl ${state.level+1}: ${Math.max(0, target - collected)}`;
+  } else {
+    document.getElementById('targetEl').textContent = `Poin VS`;
+  }
+}
+
+function drawBg() {
+  const t = state.currentTheme || themes[0];
+  ctx.fillStyle = t.sky; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = t.road; ctx.fillRect(0, H*0.28, W, H*0.72);
+  ctx.strokeStyle = 'rgba(255, 215, 0, 0.2)'; ctx.lineWidth = 2; ctx.setLineDash([15, 18]);
+  ctx.lineDashOffset = -state.roadOffset;
+  for (let i = 1; i < LANE_COUNT; i++) {
+    ctx.beginPath(); ctx.moveTo(i * LANE_W, H*0.28); ctx.lineTo(i * LANE_W, H); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+function drawObstacles() {
+  obstacles.forEach(o => {
+    ctx.save(); ctx.translate(o.x, o.y + Math.sin(o.bounce)*1.5);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 38, 14, 4, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#d4502c'; ctx.beginPath(); ctx.moveTo(-11,0); ctx.lineTo(11,0); ctx.lineTo(9,22); ctx.lineTo(-9,22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e8b894'; ctx.beginPath(); ctx.arc(0,-8,9,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  });
+}
+function drawCoins() {
+  coins.forEach(c => {
+    const type = COIN_TYPES[c.value];
+    ctx.save(); ctx.translate(c.x, c.y);
+    const g = ctx.createRadialGradient(0,0,0,0,0,18); g.addColorStop(0, type.glow); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,18,0,Math.PI*2); ctx.fill();
+    const sx = Math.abs(Math.cos(c.rotation)); ctx.scale(sx, 1);
+    const cg = ctx.createRadialGradient(-2,-2,0,0,0,10);
+    cg.addColorStop(0, type.c1); cg.addColorStop(0.5, type.c2); cg.addColorStop(1, type.c3);
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = type.edge; ctx.lineWidth = 1.5; ctx.stroke();
+    if (sx > 0.4) { ctx.fillStyle = type.edge; ctx.font = 'bold 10px Outfit'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(c.value, 0, 1); }
+    ctx.restore();
+  });
+}
+function drawGerobak() {
+  ctx.save();
+  if (state.invuln > 0 && Math.floor(state.invuln/4)%2 === 0) ctx.globalAlpha = 0.5;
+  if (state.shake > 0) ctx.translate((Math.random()-0.5)*state.shake, (Math.random()-0.5)*state.shake);
+  const x=gerobak.x, y=gerobak.y, w=gerobak.width, h=gerobak.height;
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(x+w/2, y+h+6, w*0.55, 6, 0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#7a4a25'; ctx.fillRect(x-4, y+30, w+8, 26);
+  ctx.fillStyle = '#8a5a30'; ctx.beginPath(); ctx.moveTo(x-2,y+28); ctx.lineTo(x+4,y); ctx.lineTo(x+w-4,y); ctx.lineTo(x+w+2,y+28); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#c41e3a'; ctx.beginPath(); ctx.moveTo(x+2,y+2); ctx.lineTo(x+6,y-12); ctx.lineTo(x+w-6,y-12); ctx.lineTo(x+w-2,y+2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function render() {
+  ctx.clearRect(0,0,W,H); drawBg(); drawObstacles(); drawCoins(); drawGerobak();
+  if (state.flash > 0) { ctx.fillStyle = `rgba(255,80,50,${state.flash*0.4})`; ctx.fillRect(0,0,W,H); state.flash -= 0.05; }
+}
+function loop() { update(); render(); requestAnimationFrame(loop); }
+
+function init() {
+  setupCanvas(); recalcLanes();
+  gerobak.y = H - 130; gerobak.x = W/2 - gerobak.width/2; gerobak.targetX = gerobak.x;
+  setGerobakLane(2); gerobak.x = gerobak.targetX;
+  loop();
+}
+window.addEventListener('resize', () => { setupCanvas(); recalcLanes(); gerobak.y = H - 130; if(state.mode!=='playing'){gerobak.x=W/2-gerobak.width/2; gerobak.targetX=gerobak.x;} });
+init();
+</script>
+</body>
+</html>
